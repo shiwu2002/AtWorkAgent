@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: agent
+
+springai:
+    dashscope:
+      api-key: ${DASHSCOPE_API_KEY}
+
+
