@@ -1,4 +1,4 @@
-package com.at_work.agent.Model;
+package com.at_work.agent.Request;
 
 import java.util.List;
 

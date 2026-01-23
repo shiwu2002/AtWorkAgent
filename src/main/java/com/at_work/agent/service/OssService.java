@@ -4,9 +4,10 @@ package com.at_work.agent.service;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.model.ObjectMetadata;
-import com.at_work.agent.Model.FileUploadResponse;
-import com.at_work.agent.Model.FileUploadResponse.UploadedFileInfo;
-import com.at_work.agent.Model.FileUploadResponse.FailedFileInfo;
+import com.at_work.agent.Request.FileUploadResponse;
+import com.at_work.agent.Request.FileUploadResponse.FailedFileInfo;
+import com.at_work.agent.Request.FileUploadResponse.UploadedFileInfo;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;

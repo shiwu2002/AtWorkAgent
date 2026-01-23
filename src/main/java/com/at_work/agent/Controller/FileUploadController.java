@@ -1,6 +1,6 @@
 package com.at_work.agent.Controller;
 
-import com.at_work.agent.Model.FileUploadResponse;
+import com.at_work.agent.Request.FileUploadResponse;
 import com.at_work.agent.service.OssService;
 
 import org.springframework.beans.factory.annotation.Autowired;
