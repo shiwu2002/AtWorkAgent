@@ -1,16 +1,14 @@
 package com.at_work.agent.service;
 
 import com.at_work.agent.dto.SemanticAnalysisResult;
+
+
+import com.alibaba.cloud.ai.graph.agent.ReactAgent;
 import com.at_work.agent.ChatModel.baseModel;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.model.ChatModel;
-import org.springframework.ai.chat.model.ChatResponse;
-import org.springframework.ai.chat.prompt.Prompt;
+
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
-import java.util.List;
-
 /**
  * 文档语义理解服务
  */
@@ -81,10 +79,15 @@ public class DocumentSemanticService {
     
     private String callAI(String prompt) {
         try {
-            ChatModel chatModel = dashScopeModel.getChatModel(null);
-            Prompt aiPrompt = new Prompt(new UserMessage(prompt));
-            ChatResponse response = chatModel.call(aiPrompt);
-            return response.getResult().getOutput().getText();
+
+
+            ReactAgent agent = ReactAgent.builder()
+                .model(dashScopeModel.getChatModel())
+                .name("DocumentSemanticAgent")
+                .build();
+
+            AssistantMessage call = agent.call(prompt);
+            return call.getText();
         } catch (Exception e) {
             return "分析失败: " + e.getMessage();
         }

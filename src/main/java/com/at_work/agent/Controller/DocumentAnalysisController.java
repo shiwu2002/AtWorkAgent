@@ -1,9 +1,11 @@
 package com.at_work.agent.Controller;
 
+import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.dto.DocumentParseResult;
 import com.at_work.agent.dto.DocumentProcessingResult;
+import com.at_work.agent.service.DocumentParserService;
 import com.at_work.agent.service.DocumentProcessingService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -23,66 +25,100 @@ public class DocumentAnalysisController {
     @Autowired
     private DocumentProcessingService documentProcessingService;
 
+
+    @Autowired
+    private DocumentParserService documentParserService;
+
     /**
      * 分析上传的文档
      * 执行两步处理：1.内容解析 2.语义理解
      */
     @PostMapping("/analyze")
-    public ResponseEntity<?> analyzeDocument(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> analyzeDocument(
+            @RequestParam("file") MultipartFile file) {
         try {
             // 验证文件
             if (file.isEmpty()) {
                 return ResponseEntity.badRequest()
-                        .body(createErrorResponse("文件不能为空"));
+                        .body(ApiResponse.error("文件不能为空"));
             }
 
             // 验证文件格式
             String originalFilename = file.getOriginalFilename();
             if (originalFilename == null || !isSupportedFormat(originalFilename)) {
                 return ResponseEntity.badRequest()
-                        .body(createErrorResponse("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX"));
+                        .body(ApiResponse.error("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX"));
             }
 
             // 执行文档处理（解析 + 语义分析）
             DocumentProcessingResult result = documentProcessingService.processDocument(file);
 
-            // 构建响应
-            Map<String, Object> response = new HashMap<>();
-            response.put("success", true);
-            response.put("message", "文档分析完成");
-            response.put("fileName", originalFilename);
-            response.put("fileSize", file.getSize());
-            response.put("parseResult", buildParseResult(result));
-            response.put("semanticResult", buildSemanticResult(result));
+            // 构建响应数据
+            Map<String, Object> responseData = new HashMap<>();
+            responseData.put("fileName", originalFilename);
+            responseData.put("fileSize", file.getSize());
+            responseData.put("parseResult", buildParseResult(result));
+            responseData.put("semanticResult", buildSemanticResult(result));
 
-            return ResponseEntity.ok(response);
+            return ResponseEntity.ok(
+                    ApiResponse.success("文档分析完成", responseData)
+            );
 
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(createErrorResponse("文档分析失败: " + e.getMessage()));
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.serverError("文档分析失败: " + e.getMessage()));
         }
     }
+
+
+    @PostMapping("/analyze1")
+    public ApiResponse<Map<String, Object>> analyzeDocument1(
+            @RequestParam("file") MultipartFile file) {
+        try {
+            // 验证文件
+            if (file.isEmpty()) {
+                return ApiResponse.error("文件不能为空");
+            }
+
+            // 验证文件格式
+            String originalFilename = file.getOriginalFilename();
+            if (originalFilename == null || !isSupportedFormat(originalFilename)) {
+                return ApiResponse.error("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX");
+            }
+
+
+DocumentParseResult document = documentParserService.parseDocument(file);
+
+
+            return ApiResponse.success("文档分析完成", document);
+
+        } catch (Exception e) {
+            return ApiResponse.serverError("文档分析失败: " + e.getMessage());
+        }
+    }
+
 
     /**
      * 分析已上传到OSS的文档（通过URL）
      */
     @PostMapping("/analyze-url")
-    public ResponseEntity<?> analyzeDocumentByUrl(@RequestParam("url") String fileUrl) {
+    public ResponseEntity<ApiResponse<Object>> analyzeDocumentByUrl(
+            @RequestParam("url") String fileUrl) {
         try {
             if (fileUrl == null || fileUrl.trim().isEmpty()) {
                 return ResponseEntity.badRequest()
-                        .body(createErrorResponse("文件URL不能为空"));
+                        .body(ApiResponse.error("文件URL不能为空"));
             }
 
             // TODO: 从OSS下载文件并分析
             // 这需要在OssService中添加下载功能
 
-            return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                    .body(createErrorResponse("此功能尚未实现，请使用文件上传方式"));
+            return ResponseEntity.status(501)
+                    .body(ApiResponse.error(501, "此功能尚未实现，请使用文件上传方式"));
 
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(createErrorResponse("文档分析失败: " + e.getMessage()));
+            return ResponseEntity.internalServerError()
+                    .body(ApiResponse.serverError("文档分析失败: " + e.getMessage()));
         }
     }
 
@@ -90,12 +126,15 @@ public class DocumentAnalysisController {
      * 健康检查端点
      */
     @GetMapping("/health")
-    public ResponseEntity<?> health() {
-        Map<String, Object> response = new HashMap<>();
-        response.put("status", "UP");
-        response.put("service", "Document Analysis Service");
-        response.put("supportedFormats", new String[]{"TXT", "PDF", "DOC", "DOCX"});
-        return ResponseEntity.ok(response);
+    public ResponseEntity<ApiResponse<Map<String, Object>>> health() {
+        Map<String, Object> healthData = new HashMap<>();
+        healthData.put("status", "UP");
+        healthData.put("service", "Document Analysis Service");
+        healthData.put("supportedFormats", new String[]{"TXT", "PDF", "DOC", "DOCX"});
+        
+        return ResponseEntity.ok(
+                ApiResponse.success("服务运行正常", healthData)
+        );
     }
 
     /**
@@ -134,15 +173,5 @@ public class DocumentAnalysisController {
         semanticResult.put("topics", result.getSemanticResult().getTopics());
         semanticResult.put("entities", result.getSemanticResult().getEntities());
         return semanticResult;
-    }
-
-    /**
-     * 创建错误响应
-     */
-    private Map<String, Object> createErrorResponse(String message) {
-        Map<String, Object> response = new HashMap<>();
-        response.put("success", false);
-        response.put("message", message);
-        return response;
     }
 }

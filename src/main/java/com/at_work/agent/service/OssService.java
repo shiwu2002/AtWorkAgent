@@ -1,12 +1,11 @@
 package com.at_work.agent.service;
 
-
-
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.model.ObjectMetadata;
-import com.at_work.agent.Request.FileUploadResponse;
-import com.at_work.agent.Request.FileUploadResponse.FailedFileInfo;
-import com.at_work.agent.Request.FileUploadResponse.UploadedFileInfo;
+import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.dto.FileUploadResult;
+import com.at_work.agent.dto.FileUploadResult.FailedFileInfo;
+import com.at_work.agent.dto.FileUploadResult.UploadedFileInfo;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -78,9 +77,9 @@ public class OssService {
      * @param files 要上传的文件列表
      * @return 上传结果
      */
-    public FileUploadResponse uploadFiles(List<MultipartFile> files) {
+    public ApiResponse<FileUploadResult> uploadFiles(List<MultipartFile> files) {
         if (files == null || files.isEmpty()) {
-            return new FileUploadResponse(false, "上传的文件列表不能为空");
+            return ApiResponse.error(ApiResponse.ErrorCode.BAD_REQUEST, "上传的文件列表不能为空");
         }
         
         List<UploadedFileInfo> uploadedFiles = new ArrayList<>();
@@ -91,54 +90,57 @@ public class OssService {
                 // 验证文件类型
                 String contentType = file.getContentType();
                 if (!isValidFileType(contentType, file.getOriginalFilename())) {
-                    failedFiles.add(new FailedFileInfo(
-                        file.getOriginalFilename(), 
-                        "不支持的文件类型: " + contentType
-                    ));
+                    failedFiles.add(FailedFileInfo.builder()
+                        .originalName(file.getOriginalFilename())
+                        .reason("不支持的文件类型: " + contentType)
+                        .build());
                     continue;
                 }
                 
                 // 验证文件大小（限制为50MB）
                 long maxSize = 50 * 1024 * 1024; // 50MB
                 if (file.getSize() > maxSize) {
-                    failedFiles.add(new FailedFileInfo(
-                        file.getOriginalFilename(), 
-                        "文件大小超过限制(50MB)"
-                    ));
+                    failedFiles.add(FailedFileInfo.builder()
+                        .originalName(file.getOriginalFilename())
+                        .reason("文件大小超过限制(50MB)")
+                        .build());
                     continue;
                 }
                 
                 // 上传文件
                 String url = uploadFile(file);
                 
-                uploadedFiles.add(new UploadedFileInfo(
-                    file.getOriginalFilename(),
-                    url,
-                    file.getSize(),
-                    contentType
-                ));
+                uploadedFiles.add(UploadedFileInfo.builder()
+                    .originalName(file.getOriginalFilename())
+                    .url(url)
+                    .size(file.getSize())
+                    .contentType(contentType)
+                    .build());
                 
             } catch (Exception e) {
-                failedFiles.add(new FailedFileInfo(
-                    file.getOriginalFilename(), 
-                    "上传失败: " + e.getMessage()
-                ));
+                failedFiles.add(FailedFileInfo.builder()
+                    .originalName(file.getOriginalFilename())
+                    .reason("上传失败: " + e.getMessage())
+                    .build());
             }
         }
         
         // 构建响应
-        boolean success = !uploadedFiles.isEmpty();
-        String message;
-        if (uploadedFiles.isEmpty()) {
-            message = "所有文件上传失败";
-        } else if (failedFiles.isEmpty()) {
-            message = "所有文件上传成功";
-        } else {
-            message = String.format("部分文件上传成功，成功: %d, 失败: %d", 
-                uploadedFiles.size(), failedFiles.size());
-        }
+        FileUploadResult result = FileUploadResult.builder()
+            .files(uploadedFiles)
+            .failedFiles(failedFiles)
+            .build();
         
-        return new FileUploadResponse(success, message, uploadedFiles, failedFiles);
+        if (uploadedFiles.isEmpty()) {
+            return ApiResponse.<FileUploadResult>error(ApiResponse.ErrorCode.FILE_UPLOAD_ERROR, "所有文件上传失败")
+                .withExtra(result);
+        } else if (failedFiles.isEmpty()) {
+            return ApiResponse.success("所有文件上传成功", result);
+        } else {
+            String message = String.format("部分文件上传成功，成功: %d, 失败: %d", 
+                uploadedFiles.size(), failedFiles.size());
+            return ApiResponse.success(message, result);
+        }
     }
     
     /**
@@ -222,12 +224,4 @@ public class OssService {
         }
     }
     
-    private String extractDomainFromEndpoint(String endpoint) {
-        if (endpoint.startsWith("https://")) {
-            return endpoint.substring(8); // 去掉 https://
-        } else if (endpoint.startsWith("http://")) {
-            return endpoint.substring(7); // 去掉 http://
-        }
-        return endpoint;
-    }
 }

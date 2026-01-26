@@ -1,9 +1,26 @@
 spring:
   application:
     name: agent
-
-springai:
+  ai:
     dashscope:
       api-key: ${DASHSCOPE_API_KEY}
-
-
+    openai:
+      api-key: ${OPENAI_API_KEY:123}
+  servlet:
+    multipart:
+      # 单个文件最大大小
+      max-file-size: 10MB
+      # 单次请求最大大小
+      max-request-size: 50MB
+my:
+  api:
+    model: qwen-max
+    api-key: ${DASHSCOPE_API_KEY}
+    api-top: 0.9
+    api-max-token: 10000
+aliyun:
+  oss:
+    endpoint: https://oss-cn-hangzhou.aliyuncs.com
+    bucket-name: hhf-agent
+    region: cn-hangzhou
+    
