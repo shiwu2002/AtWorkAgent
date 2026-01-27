@@ -68,8 +68,13 @@ public class AgentController {
 
         }
         ReactAgent agentSummary = agent.AgentSummary();
-        AssistantMessage call = agentSummary.call(prompt.toString());
-        return ApiResponse.success("处理成功");
+        AssistantMessage call;
+        try {
+            call = agentSummary.call(prompt.toString());
+            return ApiResponse.success(call.getText());
+        } catch (Exception e) {
+            return ApiResponse.error("处理总结失败: " + e.getMessage());
+        }
 
     }
 

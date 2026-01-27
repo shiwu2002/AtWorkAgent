@@ -76,14 +76,15 @@ public class DocumentParserService {
                     throw new IOException("不支持的文件格式: " + fileExtension);
             }
             
-            // 如果需要纯文本，则清理所有格式
+      
+            
+            result.setSuccess(true);
+            result.setParagraphs(splitIntoTextBlocks(extractedText,2000));
+                  // 如果需要纯文本，则清理所有格式
             if (plainTextOnly) {
                 extractedText = cleanTextFormat(extractedText);
             }
-            
             result.setExtractedText(extractedText);
-            result.setSuccess(true);
-            result.setParagraphs(splitIntoParagraphs(extractedText));
             result.setWordCount(countWords(extractedText));
             
         } catch (Exception e) {
@@ -157,31 +158,81 @@ public class DocumentParserService {
      * 将文本分割成段落
      */
     private List<String> splitIntoParagraphs(String text) {
-        List<String> paragraphs = new ArrayList<>();
+        // 这个方法现在改为使用文本块分割功能
+        return splitIntoTextBlocks(text, 500); // 默认块大小为500字符
+    }
+    
+    /**
+     * 将文本分割成指定大小的文本块
+     * 
+     * @param text 输入文本
+     * @param maxChunkSize 最大块大小，默认为500字符
+     * @return 分割后的文本块列表
+     */
+    public List<String> splitIntoTextBlocks(String text, int maxChunkSize) {
+        List<String> blocks = new ArrayList<>();
         if (text == null || text.trim().isEmpty()) {
-            return paragraphs;
+            return blocks;
         }
         
-        String[] lines = text.split("\n");
-        StringBuilder currentParagraph = new StringBuilder();
-        
-        for (String line : lines) {
-            String trimmedLine = line.trim();
-            if (trimmedLine.isEmpty()) {
-                if (currentParagraph.length() > 0) {
-                    paragraphs.add(currentParagraph.toString().trim());
-                    currentParagraph = new StringBuilder();
+        int start = 0;
+        while (start < text.length()) {
+            int end = Math.min(start + maxChunkSize, text.length());
+            
+            // 如果不是在文本末尾，尝试找到合适的句子边界
+            if (end < text.length()) {
+                int boundary = findBestSplitBoundary(text, start, end);
+                if (boundary != -1) {
+                    end = boundary;
                 }
-            } else {
-                currentParagraph.append(line).append(" ");
+            }
+            
+            String chunk = text.substring(start, end).trim();
+            if (!chunk.isEmpty()) {
+                blocks.add(chunk);
+            }
+            
+            start = end;
+        }
+        
+        return blocks;
+    }
+    
+    /**
+     * 查找最佳分割边界
+     *
+     * @param text 文本
+     * @param start 开始位置
+     * @param preferredEnd 首选结束位置
+     * @return 最佳分割位置，如果找不到则返回preferredEnd
+     */
+    private int findBestSplitBoundary(String text, int start, int preferredEnd) {
+        // 优先在句子边界处分割（句号、感叹号、问号）
+        for (int i = preferredEnd; i > start; i--) {
+            char ch = text.charAt(i - 1);
+            if (ch == '.' || ch == '!' || ch == '?' || ch == '。' || ch == '！' || ch == '？') {
+                return i; // 在句子结束符后分割
             }
         }
         
-        if (currentParagraph.length() > 0) {
-            paragraphs.add(currentParagraph.toString().trim());
+        // 如果没找到句子结束符，在标点符号后分割
+        for (int i = preferredEnd; i > start; i--) {
+            char ch = text.charAt(i - 1);
+            if (ch == ',' || ch == ';' || ch == ':' || ch == '，' || ch == '；' || ch == '：') {
+                return i; // 在标点符号后分割
+            }
         }
         
-        return paragraphs;
+        // 如果还没找到，在单词边界（空格）后分割
+        for (int i = preferredEnd; i > start; i--) {
+            char ch = text.charAt(i - 1);
+            if (Character.isWhitespace(ch)) {
+                return i; // 在空格后分割
+            }
+        }
+        
+        // 如果实在找不到合适的边界，就按原计划在preferredEnd处分割
+        return preferredEnd;
     }
     
     /**

@@ -4,7 +4,6 @@ import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.DocumentParseResult;
 import com.at_work.agent.dto.DocumentProcessingResult;
 import com.at_work.agent.service.DocumentParserService;
-import com.at_work.agent.service.DocumentProcessingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,53 +21,11 @@ import java.util.Map;
 @CrossOrigin(origins = "*")
 public class DocumentAnalysisController {
 
-    @Autowired
-    private DocumentProcessingService documentProcessingService;
 
 
     @Autowired
     private DocumentParserService documentParserService;
 
-    /**
-     * 分析上传的文档
-     * 执行两步处理：1.内容解析 2.语义理解
-     */
-    @PostMapping("/analyze")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> analyzeDocument(
-            @RequestParam("file") MultipartFile file) {
-        try {
-            // 验证文件
-            if (file.isEmpty()) {
-                return ResponseEntity.badRequest()
-                        .body(ApiResponse.error("文件不能为空"));
-            }
-
-            // 验证文件格式
-            String originalFilename = file.getOriginalFilename();
-            if (originalFilename == null || !isSupportedFormat(originalFilename)) {
-                return ResponseEntity.badRequest()
-                        .body(ApiResponse.error("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX"));
-            }
-
-            // 执行文档处理（解析 + 语义分析）
-            DocumentProcessingResult result = documentProcessingService.processDocument(file);
-
-            // 构建响应数据
-            Map<String, Object> responseData = new HashMap<>();
-            responseData.put("fileName", originalFilename);
-            responseData.put("fileSize", file.getSize());
-            responseData.put("parseResult", buildParseResult(result));
-            responseData.put("semanticResult", buildSemanticResult(result));
-
-            return ResponseEntity.ok(
-                    ApiResponse.success("文档分析完成", responseData)
-            );
-
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(ApiResponse.serverError("文档分析失败: " + e.getMessage()));
-        }
-    }
 
 
     /**
