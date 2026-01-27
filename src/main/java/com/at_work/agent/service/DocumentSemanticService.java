@@ -1,10 +1,10 @@
 package com.at_work.agent.service;
 
+import com.at_work.agent.chatModel.baseModel;
 import com.at_work.agent.dto.SemanticAnalysisResult;
 
 
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
-import com.at_work.agent.ChatModel.baseModel;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.beans.factory.annotation.Autowired;

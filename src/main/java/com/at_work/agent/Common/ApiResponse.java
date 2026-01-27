@@ -1,4 +1,4 @@
-package com.at_work.agent.Common;
+package com.at_work.agent.common;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,4 +1,4 @@
-package com.at_work.agent.ChatModel;
+package com.at_work.agent.chatModel;
 
 import org.springframework.ai.chat.model.ChatModel;
 

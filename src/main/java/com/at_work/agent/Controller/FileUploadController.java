@@ -1,6 +1,6 @@
-package com.at_work.agent.Controller;
+package com.at_work.agent.controller;
 
-import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.FileUploadResult;
 import com.at_work.agent.service.OssService;
 

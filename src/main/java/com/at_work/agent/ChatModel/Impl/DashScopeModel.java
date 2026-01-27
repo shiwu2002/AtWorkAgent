@@ -1,4 +1,4 @@
-package com.at_work.agent.ChatModel.Impl;
+package com.at_work.agent.chatModel.Impl;
 
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 import com.alibaba.cloud.ai.dashscope.api.DashScopeApi;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatModel;
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
-import com.at_work.agent.ChatModel.baseModel;
-import com.at_work.agent.Config.OptionsConfig;
+import com.at_work.agent.chatModel.baseModel;
+import com.at_work.agent.config.OptionsConfig;
 
 @Component
 public class DashScopeModel implements baseModel {

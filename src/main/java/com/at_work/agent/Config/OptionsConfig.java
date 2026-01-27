@@ -1,4 +1,4 @@
-package com.at_work.agent.Config; // 注意包名规范：小写 config
+package com.at_work.agent.config; // 注意包名规范：小写 config
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;

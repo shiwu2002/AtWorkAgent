@@ -1,4 +1,4 @@
-package com.at_work.agent.Controller;
+package com.at_work.agent.controller;
 
 import java.util.List;
 
@@ -15,8 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
-import com.at_work.agent.ChatModel.Impl.DashScopeModel;
-import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.chatModel.Impl.DashScopeModel;
+import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.DocumentProcessingResult;
 import com.at_work.agent.dto.FileUploadResult;
 import com.at_work.agent.service.DocumentProcessingService;

@@ -2,7 +2,7 @@ package com.at_work.agent.service;
 
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.model.ObjectMetadata;
-import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.FileUploadResult;
 import com.at_work.agent.dto.FileUploadResult.FailedFileInfo;
 import com.at_work.agent.dto.FileUploadResult.UploadedFileInfo;

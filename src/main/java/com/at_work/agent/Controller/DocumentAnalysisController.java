@@ -1,6 +1,6 @@
-package com.at_work.agent.Controller;
+package com.at_work.agent.controller;
 
-import com.at_work.agent.Common.ApiResponse;
+import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.DocumentParseResult;
 import com.at_work.agent.dto.DocumentProcessingResult;
 import com.at_work.agent.service.DocumentParserService;
@@ -71,6 +71,44 @@ public class DocumentAnalysisController {
     }
 
 
+    /**
+     * 简单文档解析接口（可选择是否保留格式）
+     * @param file 上传的文件
+     */
+    @PostMapping("/parse")
+    public ApiResponse<Map<String, Object>> parseDocument(
+            @RequestParam("file") MultipartFile file) {
+        try {
+            // 验证文件
+            if (file.isEmpty()) {
+                return ApiResponse.error("文件不能为空");
+            }
+
+            // 验证文件格式
+            String originalFilename = file.getOriginalFilename();
+            if (originalFilename == null || !isSupportedFormat(originalFilename)) {
+                return ApiResponse.error("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX");
+            }
+
+            // 解析文档（根据plainText参数决定是否移除格式）
+            DocumentParseResult document = documentParserService.parseDocument(file);
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("fileName", document.getFileName());
+            response.put("fileSize", document.getFileSize());
+            response.put("contentType", document.getContentType());
+            response.put("extractedText", document.getExtractedText());
+            response.put("paragraphs", document.getParagraphs());
+            response.put("wordCount", document.getWordCount());
+            response.put("success", document.getSuccess());
+
+            return ApiResponse.success("文档解析完成", response);
+
+        } catch (Exception e) {
+            return ApiResponse.serverError("文档解析失败: " + e.getMessage());
+        }
+    }
+
     @PostMapping("/analyze1")
     public ApiResponse<Map<String, Object>> analyzeDocument1(
             @RequestParam("file") MultipartFile file) {
@@ -87,10 +125,18 @@ public class DocumentAnalysisController {
             }
 
 
-DocumentParseResult document = documentParserService.parseDocument(file);
+            DocumentParseResult document = documentParserService.parseDocument(file, true);
 
+            Map<String, Object> response = new HashMap<>();
+            response.put("fileName", document.getFileName());
+            response.put("fileSize", document.getFileSize());
+            response.put("contentType", document.getContentType());
+            response.put("extractedText", document.getExtractedText());
+            response.put("paragraphs", document.getParagraphs());
+            response.put("wordCount", document.getWordCount());
+            response.put("success", document.getSuccess());
 
-            return ApiResponse.success("文档分析完成", document);
+            return ApiResponse.success("文档分析完成", response);
 
         } catch (Exception e) {
             return ApiResponse.serverError("文档分析失败: " + e.getMessage());
