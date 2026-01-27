@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
+import com.at_work.agent.actAgent.Agent;
 import com.at_work.agent.chatModel.Impl.DashScopeModel;
 import com.at_work.agent.common.ApiResponse;
-import com.at_work.agent.dto.DocumentProcessingResult;
 import com.at_work.agent.dto.FileUploadResult;
-import com.at_work.agent.service.DocumentProcessingService;
+import com.at_work.agent.process.AgentProcess;
 
 @RestController
 @RequestMapping("/api/agents")
@@ -29,7 +29,11 @@ public class AgentController {
     private DashScopeModel dashScopeModel;
 
     @Autowired
-    private DocumentProcessingService documentProcessingService;
+    private Agent agent;
+
+
+    @Autowired
+    private AgentProcess agentProcess;
 
     @GetMapping("/{text}")
     public String listAgents(@PathVariable String text) {
@@ -49,17 +53,23 @@ public class AgentController {
 
     @PostMapping("/upload")
     public ApiResponse<FileUploadResult> uploadFiles(
-            @RequestParam("files") List<MultipartFile> files) {
+            @RequestParam("files") List<MultipartFile> files,
+            @RequestParam("thesis") String thesis) {
+
+                StringBuilder prompt = new StringBuilder();
         for (MultipartFile file : files) {
             System.out.println("Received file: " + file.getOriginalFilename() + ", size: " + file.getSize());
             String originalFilename = file.getOriginalFilename();
             if (originalFilename == null || !isSupportedFormat(originalFilename)) {
                 return ApiResponse.error("不支持的文件格式。支持的格式：TXT, PDF, DOC, DOCX");
             }
-            // 执行文档处理（解析 + 语义分析）
-            DocumentProcessingResult result = documentProcessingService.processDocument(file);
+            String processResult = agentProcess.process(file, thesis);
+            prompt.append(processResult).append("\n");
+
         }
-        return null;
+        ReactAgent agentSummary = agent.AgentSummary();
+        AssistantMessage call = agentSummary.call(prompt.toString());
+        return ApiResponse.success("处理成功");
 
     }
 
