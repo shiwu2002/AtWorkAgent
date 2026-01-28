@@ -5,7 +5,6 @@ import java.util.List;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,7 +15,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.alibaba.cloud.ai.graph.agent.ReactAgent;
 import com.at_work.agent.actAgent.Agent;
-import com.at_work.agent.chatModel.Impl.DashScopeModel;
 import com.at_work.agent.common.ApiResponse;
 import com.at_work.agent.dto.FileUploadResult;
 import com.at_work.agent.process.AgentProcess;
@@ -24,9 +22,6 @@ import com.at_work.agent.process.AgentProcess;
 @RestController
 @RequestMapping("/api/agents")
 public class AgentController {
-
-    @Autowired
-    private DashScopeModel dashScopeModel;
 
     @Autowired
     private Agent agent;
@@ -37,7 +32,7 @@ public class AgentController {
 
     @GetMapping("/{text}")
     public String listAgents(@PathVariable String text) {
-        ChatModel chatModel = dashScopeModel.getChatModel();
+        ChatModel chatModel = agent.getChatModel();
         ReactAgent agent = ReactAgent.builder()
                 .name("my_agent")
                 .model(chatModel)
